@@ -1,2 +1,39 @@
-Enter file contents here
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NJ Voice</title>
+<style>
+body{background:#111;color:white;font-family:Arial;text-align:center;padding:20px}
+h1{color:gold;font-size:38px}
+.room{background:#252530;padding:25px;margin:20px 0;border-radius:15px}
+button{background:gold;padding:14px;border:0;border-radius:10px;font-weight:bold}
+input{padding:14px;border-radius:10px;width:85%}
+</style>
+</head>
+<body>
+<h1>🎙 NJ VOICE</h1>
+<h3>أهلاً بيك بعالم NJ Voice</h3>
+<input id="name" placeholder="اكتب اسمك">
+<div class="room">
+<h3>🌟 الروم العام</h3>
+<button onclick="enter('الروم العام')">دخول</button>
+</div>
+<div class="room">
+<h3>❤️ سوالف NJ</h3>
+<button onclick="enter('سوالف NJ')">دخول</button>
+</div>
+<p id="msg"></p>
+<script>
+function enter(r){
+let n=document.getElementById('name').value;
+if(!n){alert('اكتب اسمك');return}
+document.getElementById('msg').innerText='أهلاً '+n+' في '+r;
+}
+</script>
+</body>
+</html>
+
 HTML
