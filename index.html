@@ -5,299 +5,345 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NJ VOICE</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10101b;color:white;font-family:Arial;text-align:center;padding:15px}
-header{background:linear-gradient(135deg,#a87916,#302000);padding:25px;border-radius:15px;font-size:28px}
-input{width:90%;padding:14px;margin:12px 0;border:0;border-radius:10px;font-size:16px}
-button{background:#d8ad42;color:#17120a;padding:13px 22px;border:0;border-radius:10px;font-size:16px;font-weight:bold;margin:7px}
-.room{background:#242438;border:1px solid #a87916;border-radius:15px;padding:20px;margin:15px auto;max-width:450px}
+body{
+ margin:0;background:#10101b;color:white;
+ font-family:Arial;text-align:center;padding:15px
+}
+header{
+ background:linear-gradient(135deg,#a87916,#302000);
+ padding:25px;border-radius:15px;font-size:28px
+}
+input{
+ width:90%;padding:14px;margin:12px 0;
+ border:0;border-radius:10px;font-size:16px
+}
+button{
+ background:#d8ad42;color:#17120a;
+ padding:13px 22px;border:0;border-radius:10px;
+ font-size:16px;font-weight:bold;margin:7px
+}
+button:disabled{opacity:.5}
+.room{
+ background:#242438;border:1px solid #a87916;
+ border-radius:15px;padding:20px;
+ margin:15px auto;max-width:450px
+}
 #inside{display:none}
-#chat{height:280px;overflow:auto;background:#202033;padding:10px;border-radius:12px;text-align:right}
-#messages p{background:#34344b;padding:10px;border-radius:8px;overflow-wrap:anywhere}
+#chat{
+ height:280px;overflow:auto;background:#202033;
+ padding:10px;border-radius:12px;text-align:right
+}
+#messages p{
+ background:#34344b;padding:10px;
+ border-radius:8px;overflow-wrap:anywhere
+}
 #status,#voiceStatus{color:#e5c36c}
 .small{color:#bbb;font-size:13px}
 </style>
 </head>
+
 <body>
+
 <header>🎙️ NJ VOICE</header>
 <h3>أهلاً وسهلاً بعالم NJ</h3>
 
 <div id="home">
-<input id="username" maxlength="40" placeholder="اكتب اسمك">
-<div class="room">
-<h3>🌹 الروم العام</h3>
-<button onclick="enterRoom('الروم العام')">دخول الغرفة</button>
-</div>
-<div class="room">
-<h3>❤️ سوالف NJ</h3>
-<button onclick="enterRoom('سوالف NJ')">دخول الغرفة</button>
-</div>
-<div class="room">
-<h3>👑 غرفة VIP</h3>
-<button onclick="enterRoom('غرفة VIP')">دخول الغرفة</button>
-</div>
+ <input id="username" maxlength="40" placeholder="اكتب اسمك">
+
+ <div class="room">
+  <h3>🌹 الروم العام</h3>
+  <button onclick="enterRoom('الروم العام')">دخول الغرفة</button>
+ </div>
+
+ <div class="room">
+  <h3>❤️ سوالف NJ</h3>
+  <button onclick="enterRoom('سوالف NJ')">دخول الغرفة</button>
+ </div>
+
+ <div class="room">
+  <h3>👑 غرفة VIP</h3>
+  <button onclick="enterRoom('غرفة VIP')">دخول الغرفة</button>
+ </div>
 </div>
 
 <div id="inside">
-<h2 id="roomTitle"></h2>
-<p id="welcome"></p>
-<p id="status">جاري الاتصال...</p>
-<p id="voiceStatus">جاري الاتصال بالصوت...</p>
-<button id="micButton" onclick="toggleMic()" disabled>تشغيل المايك</button>
+ <h2 id="roomTitle"></h2>
+ <p id="welcome"></p>
+ <p id="status">جاري الاتصال بالدردشة...</p>
+ <p id="voiceStatus">جاري الاتصال بالصوت...</p>
 
-<div id="chat"><div id="messages"></div></div>
-<input id="message" maxlength="1000" placeholder="اكتب رسالتك هنا">
-<button onclick="sendMessage()">إرسال</button>
-<br>
-<button onclick="leaveRoom()">العودة للغرف</button>
-<p class="small">NJ VOICE - دردشة نصية وصوتية</p>
+ <button id="micButton" onclick="toggleMic()" disabled>
+  تشغيل المايك
+ </button>
+
+ <div id="chat"><div id="messages"></div></div>
+
+ <input id="message" maxlength="1000" placeholder="اكتب رسالتك هنا">
+ <button onclick="sendMessage()">إرسال</button>
+ <br>
+ <button onclick="leaveRoom()">العودة للغرف</button>
+
+ <p class="small">NJ VOICE - دردشة نصية وصوتية</p>
 </div>
 
 <script>
-const SUPABASE_URL="https://ccuazllhlrluahypeara.supabase.co";
-const SUPABASE_KEY="sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_URL =
+"https://ccuazllrlrluahypeara.supabase.co";
 
-let username="",currentRoom="",channel=null,seen=new Set();
+const SUPABASE_KEY =
+"sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+let username = "";
+let currentRoom = "";
+let channel = null;
+let seen = new Set();
 
 function showMessage(row){
- if(seen.has(row.id))return;
+ if(seen.has(row.id)) return;
  seen.add(row.id);
- const p=document.createElement("p");
- const name=document.createElement("strong");
- name.textContent=row.username+": ";
+
+ const p = document.createElement("p");
+ const name = document.createElement("strong");
+
+ name.textContent = row.username + ": ";
  p.appendChild(name);
  p.appendChild(document.createTextNode(row.body));
+
  document.getElementById("messages").appendChild(p);
- const chat=document.getElementById("chat");
- chat.scrollTop=chat.scrollHeight;
+
+ const chat = document.getElementById("chat");
+ chat.scrollTop = chat.scrollHeight;
 }
 
 async function enterRoom(room){
- username=document.getElementById("username").value.trim();
- if(!username){alert("اكتب اسمك أولاً");return;}
+ username = document.getElementById("username").value.trim();
 
- currentRoom=room;
- seen.clear();
- document.getElementById("home").style.display="none";
- document.getElementById("inside").style.display="block";
- document.getElementById("roomTitle").textContent="🎙️ "+room;
- document.getElementById("welcome").textContent="أهلاً وسهلاً "+username;
- document.getElementById("messages").replaceChildren();
- document.getElementById("status").textContent="جاري الاتصال بالدردشة...";
- document.getElementById("voiceStatus").textContent="جاري الاتصال بالصوت...";
- document.getElementById("micButton").disabled=true;
-
- const {data,error}=await db.from("room_messages")
- .select("*").eq("room_name",room)
- .order("created_at",{ascending:true}).limit(100);
-
- if(error){
-  document.getElementById("status").textContent="خطأ: "+error.message;
+ if(!username){
+  alert("اكتب اسمك أولاً");
   return;
  }
- data.forEach(showMessage);
 
- if(channel)await db.removeChannel(channel);
- channel=db.channel("room-"+room)
- .on("postgres_changes",{
-  event:"INSERT",schema:"public",
-  table:"room_messages",filter:"room_name=eq."+room
- },payload=>showMessage(payload.new))
- .subscribe(state=>{
-  document.getElementById("status").textContent=
-  state==="SUBSCRIBED"?"متصل بالدردشة المشتركة ✅":"حالة الاتصال: "+state;
- });
+ currentRoom = room;
+ seen.clear();
+
+ document.getElementById("home").style.display = "none";
+ document.getElementById("inside").style.display = "block";
+ document.getElementById("roomTitle").textContent = "🎙️ " + room;
+ document.getElementById("welcome").textContent = "أهلاً وسهلاً " + username;
+ document.getElementById("messages").replaceChildren();
+
+ document.getElementById("status").textContent = "جاري الاتصال بالدردشة...";
+ document.getElementById("voiceStatus").textContent = "جاري الاتصال بالصوت...";
+ document.getElementById("micButton").disabled = true;
+
+ try{
+  const {data,error} = await db.from("room_messages")
+   .select("*")
+   .eq("room_name",room)
+   .order("created_at",{ascending:true})
+   .limit(100);
+
+  if(error) throw error;
+
+  data.forEach(showMessage);
+
+  if(channel) await db.removeChannel(channel);
+
+  channel = db.channel("room-" + room)
+   .on("postgres_changes",{
+    event:"INSERT",
+    schema:"public",
+    table:"room_messages",
+    filter:"room_name=eq." + room
+   },payload => showMessage(payload.new))
+   .subscribe(state=>{
+    document.getElementById("status").textContent =
+     state === "SUBSCRIBED"
+     ? "متصل بالدردشة المشتركة ✅"
+     : "حالة الاتصال: " + state;
+   });
+
+ }catch(e){
+  document.getElementById("status").textContent =
+   "خطأ بالدردشة: " + e.message;
+ }
 
  try{
   await window.connectVoice(room,username);
-  document.getElementById("voiceStatus").textContent="متصل بالصوت ✅";
-  document.getElementById("micButton").disabled=false;
+
+  document.getElementById("voiceStatus").textContent =
+   "متصل بالصوت ✅";
+
+  document.getElementById("micButton").disabled = false;
+
  }catch(e){
-  document.getElementById("voiceStatus").textContent=
-  "تعذر الاتصال بالصوت: "+e.message;
+  document.getElementById("voiceStatus").textContent =
+   "تعذر الاتصال بالصوت: " + e.message;
  }
 }
 
 async function toggleMic(){
  try{
-  const enabled=await window.toggleVoiceMic();
-  document.getElementById("micButton").textContent=
-  enabled?"إيقاف المايك":"تشغيل المايك";
-  document.getElementById("voiceStatus").textContent=
-  enabled?"المايك يعمل 🎙️":"المايك متوقف";
+  const enabled = await window.toggleVoiceMic();
+
+  document.getElementById("micButton").textContent =
+   enabled ? "إيقاف المايك" : "تشغيل المايك";
+
+  document.getElementById("voiceStatus").textContent =
+   enabled ? "المايك يعمل 🎙️" : "المايك متوقف";
+
  }catch(e){
-  document.getElementById("voiceStatus").textContent=
-  "تعذر تشغيل المايك: "+e.message;
+  document.getElementById("voiceStatus").textContent =
+   "تعذر تشغيل المايك: " + e.message;
  }
 }
 
 async function sendMessage(){
- const field=document.getElementById("message");
- const body=field.value.trim();
- if(!body||!currentRoom)return;
- field.disabled=true;
- const {error}=await db.from("room_messages").insert({
-  room_name:currentRoom,username:username,body:body
+ const field = document.getElementById("message");
+ const body = field.value.trim();
+
+ if(!body || !currentRoom) return;
+
+ field.disabled = true;
+
+ const {error} = await db.from("room_messages").insert({
+  room_name:currentRoom,
+  username:username,
+  body:body
  });
- field.disabled=false;
+
+ field.disabled = false;
+
  if(error){
-  document.getElementById("status").textContent=
-  "تعذر الإرسال: "+error.message;
+  document.getElementById("status").textContent =
+   "تعذر الإرسال: " + error.message;
   return;
  }
- field.value="";
+
+ field.value = "";
  field.focus();
 }
 
 async function leaveRoom(){
  if(channel){
   await db.removeChannel(channel);
-  channel=null;
+  channel = null;
  }
- if(window.disconnectVoice)await window.disconnectVoice();
- currentRoom="";
- document.getElementById("inside").style.display="none";
- document.getElementById("home").style.display="block";
+
+ if(window.disconnectVoice){
+  await window.disconnectVoice();
+ }
+
+ currentRoom = "";
+
+ document.getElementById("inside").style.display = "none";
+ document.getElementById("home").style.display = "block";
 }
 
 document.getElementById("message").addEventListener("keydown",e=>{
- if(e.key==="Enter")sendMessage();
+ if(e.key === "Enter") sendMessage();
 });
 </script>
 
 <script type="module">
-<script type="module">
-import { Room, RoomEvent } from
-"https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
+import {
+ Room,
+ RoomEvent
+} from "https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
 
 let voiceRoom = null;
 let micOn = false;
 
-window.connectVoice = async (roomName, userName) => {
-  if (voiceRoom) {
-    await voiceRoom.disconnect();
-    voiceRoom = null;
-  }
+window.connectVoice = async (roomName,userName)=>{
 
-  const response = await fetch(
-    "https://ccuazllhlrluahypeara.supabase.co/functions/v1/livekit-token",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": "sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U"
-      },
-      body: JSON.stringify({
-        room: roomName,
-        username: userName
-      })
-    }
-  );
-
-  const payload = await response.json();
-
-  if (!response.ok) {
-    throw new Error(payload.error || "فشل الاتصال");
-  }
-
-  voiceRoom = new Room();
-
-  voiceRoom.on(RoomEvent.TrackSubscribed, track => {
-    const audio = track.attach();
-    audio.autoplay = true;
-    audio.playsInline = true;
-    document.body.appendChild(audio);
-  });
-
-  await voiceRoom.connect(payload.url, payload.token);
-  micOn = false;
-};
-
-window.toggleVoiceMic = async () => {
-  if (!voiceRoom) throw new Error("اتصال الصوت غير جاهز");
-
-  micOn = !micOn;
-
-  try {
-    await voiceRoom.localParticipant.setMicrophoneEnabled(micOn);
-  } catch (e) {
-    micOn = false;
-    throw e;
-  }
-
-  return micOn;
-};
-
-window.disconnectVoice = async () => {
-  if (voiceRoom) {
-    await voiceRoom.disconnect();
-    voiceRoom = null;
-  }
-  micOn = false;
-};
-</script>
-  roomName: roomName,
-  participantName: userName
-})
-"https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
-
-let voiceRoom=null,micOn=false;
-
-window.connectVoice=async(roomName,userName)=>{
  if(voiceRoom){
-  voiceRoom.disconnect();
-  voiceRoom=null;
+  await voiceRoom.disconnect();
+  voiceRoom = null;
  }
- const response=await fetch(
- "https://ccuazllhlrluahypeara.supabase.co/functions/v1/livekit-token",
- {
-  method:"POST",
-  headers:{
-   "Content-Type":"application/json",
-   "apikey":"sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U"
-  },
-  body:JSON.stringify({room:roomName,username:userName})
- });
- const payload=await response.json();
- if(!response.ok)throw new Error(payload.error||"فشل الاتصال");
 
- voiceRoom=new Room({adaptiveStream:true,dynacast:true});
+ const response = await fetch(
+  "https://ccuazllrlrluahypeara.supabase.co/functions/v1/livekit-token",
+  {
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":"sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U"
+   },
+   body:JSON.stringify({
+    room:roomName,
+    username:userName
+   })
+  }
+ );
+
+ const payload = await response.json();
+
+ if(!response.ok){
+  throw new Error(payload.error || "فشل إنشاء رمز الدخول");
+ }
+
+ if(!payload.token || !payload.url){
+  throw new Error("الخادم لم يرجع بيانات الاتصال");
+ }
+
+ voiceRoom = new Room({
+  adaptiveStream:true,
+  dynacast:true
+ });
+
  voiceRoom.on(RoomEvent.TrackSubscribed,track=>{
-  const element=track.attach();
-  element.autoplay=true;
-  element.playsInline=true;
-  document.body.appendChild(element);
+  const audio = track.attach();
+  audio.autoplay = true;
+  audio.playsInline = true;
+  document.body.appendChild(audio);
+  audio.play().catch(()=>{});
  });
+
  voiceRoom.on(RoomEvent.TrackUnsubscribed,track=>{
-  track.detach().forEach(el=>el.remove());
+  track.detach().forEach(element=>element.remove());
  });
+
  await voiceRoom.connect(payload.url,payload.token);
- micOn=false;
+
+ micOn = false;
 };
 
-window.toggleVoiceMic=async()=>{
- if(!voiceRoom)throw new Error("اتصال الصوت غير جاهز");
- micOn=!micOn;
- try{
-  await voiceRoom.localParticipant.setMicrophoneEnabled(micOn);
- }catch(e){
-  micOn=false;
-  throw e;
+window.toggleVoiceMic = async ()=>{
+ if(!voiceRoom){
+  throw new Error("اتصال الصوت غير جاهز");
  }
+
+ const nextState = !micOn;
+
+ await voiceRoom.localParticipant.setMicrophoneEnabled(nextState);
+
+ micOn = nextState;
  return micOn;
 };
 
-window.disconnectVoice=async()=>{
+window.disconnectVoice = async ()=>{
  if(voiceRoom){
   await voiceRoom.disconnect();
-  voiceRoom=null;
+  voiceRoom = null;
  }
- micOn=false;
- document.querySelectorAll("audio").forEach(el=>el.remove());
+
+ micOn = false;
+
+ document.querySelectorAll("audio").forEach(element=>{
+  element.remove();
+ });
 };
 </script>
+
 </body>
 </html>
