@@ -3,8 +3,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NJ VOICE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{
@@ -13,8 +14,7 @@ font-family:Arial;text-align:center;padding:15px
 }
 header{
 background:linear-gradient(135deg,#a87916,#302000);
-padding:25px;border-radius:15px;
-font-size:28px;font-weight:bold
+padding:25px;border-radius:15px;font-size:28px
 }
 input{
 width:90%;padding:14px;margin:12px 0;
@@ -22,9 +22,8 @@ border:0;border-radius:10px;font-size:16px
 }
 button{
 background:#d8ad42;color:#17120a;
-padding:13px 22px;border:0;
-border-radius:10px;font-size:16px;
-font-weight:bold;margin:7px
+padding:13px 22px;border:0;border-radius:10px;
+font-size:16px;font-weight:bold;margin:7px
 }
 .room{
 background:#242438;border:1px solid #a87916;
@@ -33,113 +32,204 @@ margin:15px auto;max-width:450px
 }
 #inside{display:none}
 #chat{
-height:250px;overflow:auto;
-background:#202033;padding:10px;
-border-radius:12px;text-align:right
+height:280px;overflow:auto;background:#202033;
+padding:10px;border-radius:12px;text-align:right
 }
 #messages p{
-background:#34344b;padding:10px;border-radius:8px
+background:#34344b;padding:10px;
+border-radius:8px;overflow-wrap:anywhere
 }
+#status{color:#e5c36c}
 .small{color:#bbb;font-size:13px}
 </style>
 </head>
 <body>
 
 <header>🎙️ NJ VOICE</header>
-
-<h3>أهلاً وسهلاً بكم في عالم NJ</h3>
+<h3>أهلاً وسهلاً بعالم NJ</h3>
 
 <div id="home">
-<input id="username" placeholder="اكتب اسمك هنا">
+<input id="username" maxlength="40"
+placeholder="اكتب اسمك">
 
 <div class="room">
 <h3>🌹 الروم العام</h3>
-<p>غرفة الأصدقاء والتعارف</p>
-<button onclick="enterRoom('الروم العام')">
-دخول الغرفة
-</button>
+<button onclick="enterRoom('الروم العام')">دخول الغرفة</button>
 </div>
 
 <div class="room">
 <h3>❤️ سوالف NJ</h3>
-<p>غرفة المحبة والأصدقاء</p>
-<button onclick="enterRoom('سوالف NJ')">
-دخول الغرفة
-</button>
+<button onclick="enterRoom('سوالف NJ')">دخول الغرفة</button>
 </div>
 
 <div class="room">
 <h3>👑 غرفة VIP</h3>
-<p>أهلاً بأهل الفخامة</p>
-<button onclick="enterRoom('غرفة VIP')">
-دخول الغرفة
-</button>
+<button onclick="enterRoom('غرفة VIP')">دخول الغرفة</button>
 </div>
 </div>
 
 <div id="inside">
 <h2 id="roomTitle"></h2>
 <p id="welcome"></p>
+<p id="status">جاري الاتصال...</p>
 
 <div id="chat">
 <div id="messages"></div>
 </div>
 
-<input id="message" placeholder="اكتب رسالتك هنا">
-<button onclick="sendMessage()">إرسال</button>
+<input id="message" maxlength="1000"
+placeholder="اكتب رسالتك هنا">
 
+<button onclick="sendMessage()">إرسال</button>
 <br>
 <button onclick="leaveRoom()">العودة للغرف</button>
 
 <p class="small">
-نسخة تجريبية: الرسائل محلية وليست مشتركة بين المستخدمين.
+الدردشة النصية مشتركة بين المستخدمين.
+الصوت المباشر يحتاج ربط خدمة صوتية إضافية.
 </p>
 </div>
 
 <script>
-let username="";
+const URL_SUPABASE =
+"https://ccuazllhlrluahypeara.supabase.co";
 
-function enterRoom(room){
-username=document.getElementById("username").value.trim();
+const KEY_SUPABASE =
+"sb_publishable_cFcDt64O0FNXU2BYa6BaAw_J4tEDV4U";
 
-if(username===""){
-alert("حبيبي اكتب اسمك أولاً");
+const db = window.supabase.createClient(
+URL_SUPABASE, KEY_SUPABASE
+);
+
+let username = "";
+let currentRoom = "";
+let channel = null;
+let seen = new Set();
+
+function showMessage(row){
+if(seen.has(row.id)) return;
+seen.add(row.id);
+
+const p = document.createElement("p");
+const name = document.createElement("strong");
+
+name.textContent = row.username + ": ";
+p.appendChild(name);
+p.appendChild(document.createTextNode(row.body));
+
+document.getElementById("messages").appendChild(p);
+
+const chat = document.getElementById("chat");
+chat.scrollTop = chat.scrollHeight;
+}
+
+async function enterRoom(room){
+username = document.getElementById("username")
+.value.trim();
+
+if(!username){
+alert("اكتب اسمك أولاً");
 return;
 }
+
+currentRoom = room;
+seen.clear();
 
 document.getElementById("home").style.display="none";
 document.getElementById("inside").style.display="block";
 
-document.getElementById("roomTitle").innerText="🎙️ "+room;
-document.getElementById("welcome").innerText=
-"أهلاً وسهلاً "+username;
+document.getElementById("roomTitle").textContent =
+"🎙️ " + room;
 
-document.getElementById("messages").innerHTML="";
+document.getElementById("welcome").textContent =
+"أهلاً وسهلاً " + username;
+
+document.getElementById("messages").replaceChildren();
+
+const status = document.getElementById("status");
+status.textContent = "جاري الاتصال بالدردشة...";
+
+const {data,error} = await db
+.from("room_messages")
+.select("*")
+.eq("room_name",room)
+.order("created_at",{ascending:true})
+.limit(100);
+
+if(error){
+status.textContent = "خطأ: " + error.message;
+return;
 }
 
-function sendMessage(){
-let input=document.getElementById("message");
-let value=input.value.trim();
+data.forEach(showMessage);
 
-if(value==="")return;
-
-let p=document.createElement("p");
-p.innerText=username+": "+value;
-
-document.getElementById("messages").appendChild(p);
-input.value="";
-
-document.getElementById("chat").scrollTop=
-document.getElementById("chat").scrollHeight;
+if(channel){
+await db.removeChannel(channel);
+channel = null;
 }
 
-function leaveRoom(){
+channel = db.channel("room-" + room)
+.on(
+"postgres_changes",
+{
+event:"INSERT",
+schema:"public",
+table:"room_messages",
+filter:"room_name=eq." + room
+},
+payload => showMessage(payload.new)
+)
+.subscribe(state=>{
+status.textContent =
+state === "SUBSCRIBED"
+? "متصل بالدردشة المشتركة ✅"
+: "حالة الاتصال: " + state;
+});
+}
+
+async function sendMessage(){
+const field = document.getElementById("message");
+const body = field.value.trim();
+
+if(!body || !currentRoom) return;
+
+field.disabled = true;
+
+const {error} = await db
+.from("room_messages")
+.insert({
+room_name:currentRoom,
+username:username,
+body:body
+});
+
+field.disabled = false;
+
+if(error){
+document.getElementById("status").textContent =
+"تعذر الإرسال: " + error.message;
+return;
+}
+
+field.value = "";
+field.focus();
+}
+
+async function leaveRoom(){
+if(channel){
+await db.removeChannel(channel);
+channel = null;
+}
+
+currentRoom = "";
+
 document.getElementById("inside").style.display="none";
 document.getElementById("home").style.display="block";
 }
 
-document.getElementById("message").addEventListener("keydown",function(e){
-if(e.key==="Enter")sendMessage();
+document.getElementById("message")
+.addEventListener("keydown",e=>{
+if(e.key==="Enter") sendMessage();
 });
 </script>
 
