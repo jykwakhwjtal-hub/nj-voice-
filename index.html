@@ -169,7 +169,10 @@ document.getElementById("message").addEventListener("keydown",e=>{
 </script>
 
 <script type="module">
-import {Room,RoomEvent} from
+body:JSON.stringify({
+  roomName: roomName,
+  participantName: userName
+})
 "https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
 
 let voiceRoom=null,micOn=false;
